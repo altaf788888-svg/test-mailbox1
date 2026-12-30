@@ -18,6 +18,7 @@
 <body>
 <h1>Test Mailbox (API Demo)</h1>
 <button onclick="makeBox()">Generate New Email</button>
+<button onclick="makeRealBox()">Test Real API (temp-mail.org)</button>
 <div class="box" id="boxInfo" style="display:none">
   <div id="email"></div>
   <button onclick="refresh()">Refresh Inbox</button>
@@ -33,6 +34,18 @@ async function makeBox(){
   const d = await r.json();
   current = d.email;
   document.getElementById('email').textContent = d.email;
+  document.getElementById('boxInfo').style.display = 'block';
+  document.getElementById('messages').innerHTML = '';
+}
+
+// Calls our own server, which calls temp-mail.org's real API on the backend
+// and forwards only the email back to this page (token stays server-side).
+async function makeRealBox(){
+  const r = await fetch('/real-mailbox');
+  const d = await r.json();
+  if (d.error) { alert('Real API error: ' + d.error); return; }
+  current = d.email;
+  document.getElementById('email').textContent = d.email + '  (real, via temp-mail.org)';
   document.getElementById('boxInfo').style.display = 'block';
   document.getElementById('messages').innerHTML = '';
 }
