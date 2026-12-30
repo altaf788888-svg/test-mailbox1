@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Mailbox</title>
+<style>
+  :root{--bg:#0e0e1e;--card:#1e1e3c;--accent:#ffd700;--good:#4caf50;--text:#fff;}
+  body{background:var(--bg);color:var(--text);font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px;}
+  h1{color:#69f0ae;font-size:20px;}
+  button{background:var(--card);color:var(--text);border:2px solid var(--accent);border-radius:12px;
+         padding:14px;font-size:16px;width:100%;margin:8px 0;}
+  .box{background:var(--card);border:2px solid var(--good);border-radius:12px;padding:14px;margin:10px 0;word-break:break-all;}
+  .msg{background:#14142c;border-radius:10px;padding:10px;margin:8px 0;}
+  #email{font-size:18px;color:var(--accent);}
+</style>
+</head>
+<body>
+<h1>Test Mailbox (API Demo)</h1>
+<button onclick="makeBox()">Generate New Email</button>
+<div class="box" id="boxInfo" style="display:none">
+  <div id="email"></div>
+  <button onclick="refresh()">Refresh Inbox</button>
+  <button onclick="sendTest()">Send Test Message</button>
+</div>
+<div id="messages"></div>
+
+<script>
+let current = null;
+
+async function makeBox(){
+  const r = await fetch('/mailbox');
+  const d = await r.json();
+  current = d.email;
+  document.getElementById('email').textContent = d.email;
+  document.getElementById('boxInfo').style.display = 'block';
+  document.getElementById('messages').innerHTML = '';
+}
+
+async function refresh(){
+  if(!current) return;
+  const r = await fetch('/messages?email=' + encodeURIComponent(current));
+  const d = await r.json();
+  const el = document.getElementById('messages');
+  el.innerHTML = '';
+  d.messages.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'msg';
+    div.textContent = m.subject + ' — ' + m.body;
+    el.appendChild(div);
+  });
+}
+
+async function sendTest(){
+  if(!current) return;
+  await fetch('/send', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ email: current, subject: 'Hello', body: 'Yeh test message hai' })
+  });
+  refresh();
+}
+</script>
+</body>
+</html>
