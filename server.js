@@ -34,4 +34,22 @@ app.post('/send', (req, res) => {
   res.json({ ok: true });
 });
 
+
+// --- Proxy: real Temp Mail API (learning/testing only, a couple of calls) ---
+// We call their real endpoint server-side, then forward ONLY the email —
+// their token/session fields never reach the browser.
+app.get('/real-mailbox', async (req, res) => {
+  try {
+    const r = await fetch('https://mob2.temp-mail.org/mailbox', {
+      headers: { 'User-Agent': '4.09', 'Accept': 'application/json' }
+    });
+    if (!r.ok) return res.status(502).json({ error: 'upstream error ' + r.status });
+    const data = await r.json();
+    // forward only the email; drop any token/auth field they return
+    res.json({ email: data.mailbox || data.email || null, source: 'temp-mail.org (proxied)' });
+  } catch (e) {
+    res.status(502).json({ error: 'upstream unreachable: ' + e.message });
+  }
+});
+
 app.listen(process.env.PORT || 3000, () => console.log('running'));
