@@ -40,13 +40,16 @@ app.post('/send', (req, res) => {
 // their token/session fields never reach the browser.
 app.get('/real-mailbox', async (req, res) => {
   try {
-    const r = await fetch('https://mob2.temp-mail.org/mailbox', {
-      headers: { 'User-Agent': '4.09', 'Accept': 'application/json' }
-    });
+    // their API expects POST, not GET
+    const r = await fetch('https://mob2.temp-mail.org/mailbox', { method: 'POST' });
     if (!r.ok) return res.status(502).json({ error: 'upstream error ' + r.status });
     const data = await r.json();
-    // forward only the email; drop any token/auth field they return
-    res.json({ email: data.mailbox || data.email || null, source: 'temp-mail.org (proxied)' });
+    // keep the token server-side only, in memory, keyed by the email;
+    // the browser only ever sees the email
+    const email = data.mailbox;
+    boxes[email] = boxes[email] || { created: Date.now(), messages: [] };
+    boxes[email].realToken = data.token;
+    res.json({ email, source: 'temp-mail.org (proxied)' });
   } catch (e) {
     res.status(502).json({ error: 'upstream unreachable: ' + e.message });
   }
